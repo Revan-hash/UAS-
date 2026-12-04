@@ -1,0 +1,198 @@
+-- ============================================================================
+-- SCRIPT DDL DISESUAIKAN UNTUK TUGAS UAS ORACLE SQL
+-- Mencakup:
+-- 1. Skema World Factbook (WF_*) -> Untuk Soal No. 1 dan No. 3 - 18
+-- 2. Skema Human Resources (HR)   -> Khusus tabel DEPARTMENTS untuk Soal No. 2
+-- ============================================================================
+
+-- 1. DROP TABEL ANAK (CHILD) TERLEBIH DAHULU UNTUK MENGHINDARI ERROR FK
+DROP TABLE wf_spoken_languages CASCADE CONSTRAINTS;
+DROP TABLE wf_countries CASCADE CONSTRAINTS;
+DROP TABLE wf_languages CASCADE CONSTRAINTS;
+DROP TABLE wf_world_regions CASCADE CONSTRAINTS;
+DROP TABLE wf_currencies CASCADE CONSTRAINTS;
+
+DROP TABLE departments CASCADE CONSTRAINTS;
+DROP TABLE locations CASCADE CONSTRAINTS;
+DROP TABLE countries CASCADE CONSTRAINTS;
+DROP TABLE regions CASCADE CONSTRAINTS;
+
+-- ============================================================================
+-- 2. PEMBUATAN TABEL INDUK (PARENT) & REFERENSI SKEMA WORLD FACTBOOK
+-- ============================================================================
+
+CREATE TABLE WF_CURRENCIES (
+    "CURRENCY_CODE" VARCHAR2(7), 
+    "CURRENCY_NAME" VARCHAR2(40) CONSTRAINT "WF_CURR_NN" NOT NULL ENABLE, 
+    "COMMENTS" VARCHAR2(150), 
+    CONSTRAINT "WF_CURR_PK" PRIMARY KEY ("CURRENCY_CODE") USING INDEX ENABLE
+);
+
+CREATE TABLE WF_LANGUAGES (
+    "LANGUAGE_ID" NUMBER(4,0), 
+    "LANGUAGE_NAME" VARCHAR2(50) CONSTRAINT "WF_LANG_LANGNAME_NN" NOT NULL ENABLE, 
+    CONSTRAINT "WF_LANG_PK" PRIMARY KEY ("LANGUAGE_ID") USING INDEX ENABLE
+);
+
+CREATE TABLE WF_WORLD_REGIONS (
+    "REGION_ID" NUMBER(3,0), 
+    "REGION_NAME" VARCHAR2(35) CONSTRAINT "WF_REG_REGNAME_NN" NOT NULL ENABLE, 
+    CONSTRAINT "WF_REG_PK" PRIMARY KEY ("REGION_ID") USING INDEX ENABLE
+);
+
+-- ============================================================================
+-- 3. PEMBUATAN TABEL UTAMA WF_COUNTRIES & TABEL RELASI WF_SPOKEN_LANGUAGES
+-- ============================================================================
+
+CREATE TABLE WF_COUNTRIES (
+    "COUNTRY_ID" NUMBER(4,0), 
+    "REGION_ID" NUMBER(3,0) NOT NULL ENABLE, 
+    "COUNTRY_NAME" VARCHAR2(70) CONSTRAINT "WF_CNAME_NN" NOT NULL ENABLE, 
+    "COUNTRY_TRANSLATED_NAME" VARCHAR2(40), 
+    "LOCATION" VARCHAR2(90), 
+    "CAPITOL" VARCHAR2(50), 
+    "AREA" NUMBER(15,0), 
+    "COASTLINE" NUMBER(8,0), 
+    "LOWEST_ELEVATION" NUMBER(6,0), 
+    "LOWEST_ELEV_NAME" VARCHAR2(70), 
+    "HIGHEST_ELEVATION" NUMBER(6,0), 
+    "HIGHEST_ELEV_NAME" VARCHAR2(50), 
+    "DATE_OF_INDEPENDENCE" VARCHAR2(30), 
+    "NATIONAL_HOLIDAY_NAME" VARCHAR2(200), 
+    "NATIONAL_HOLIDAY_DATE" VARCHAR2(30), 
+    "POPULATION" NUMBER(12,0), 
+    "POPULATION_GROWTH_RATE" VARCHAR2(10), 
+    "LIFE_EXPECT_AT_BIRTH" NUMBER(6,2), 
+    "MEDIAN_AGE" NUMBER(6,2), 
+    "AIRPORTS" NUMBER(6,0), 
+    "CLIMATE" VARCHAR2(1000), 
+    "FIPS_ID" CHAR(2), 
+    "INTERNET_EXTENSION" VARCHAR2(3), 
+    "FLAG" BLOB, 
+    "CURRENCY_CODE" VARCHAR2(7) NOT NULL ENABLE, 
+    CONSTRAINT "WF_CRTY_PK" PRIMARY KEY ("COUNTRY_ID") USING INDEX ENABLE
+);
+
+ALTER TABLE WF_COUNTRIES ADD CONSTRAINT "WF_REGION_ID_FK1" FOREIGN KEY ("REGION_ID")
+    REFERENCES WF_WORLD_REGIONS ("REGION_ID") ENABLE;
+
+CREATE INDEX "WF_CTRY_REG_IDX" ON WF_COUNTRIES ("REGION_ID");
+
+ALTER TABLE WF_COUNTRIES ADD CONSTRAINT "WF_CURR_ID_FK2" FOREIGN KEY ("CURRENCY_CODE")
+    REFERENCES WF_CURRENCIES ("CURRENCY_CODE") ENABLE;
+
+CREATE INDEX "WF_CTRY_CURR_IDX" ON WF_COUNTRIES ("CURRENCY_CODE");
+
+CREATE TABLE WF_SPOKEN_LANGUAGES (
+    "COUNTRY_ID" NUMBER(4,0), 
+    "LANGUAGE_ID" NUMBER(4,0), 
+    "OFFICIAL" VARCHAR2(2), 
+    "COMMENTS" VARCHAR2(512), 
+    CONSTRAINT "WF_SPOKEN_LANG_PK" PRIMARY KEY ("COUNTRY_ID", "LANGUAGE_ID") USING INDEX ENABLE
+);
+
+ALTER TABLE WF_SPOKEN_LANGUAGES ADD CONSTRAINT "WF_CTRY_NUM_FK1" FOREIGN KEY ("COUNTRY_ID")
+    REFERENCES WF_COUNTRIES ("COUNTRY_ID") ENABLE;
+
+ALTER TABLE WF_SPOKEN_LANGUAGES ADD CONSTRAINT "WF_LANG_ID_FK" FOREIGN KEY ("LANGUAGE_ID")
+    REFERENCES WF_LANGUAGES ("LANGUAGE_ID") ENABLE;
+
+-- ============================================================================
+-- 4. PEMBUATAN TABEL PENDUKUNG SOAL NO. 2 (DEPARTMENTS - SKEMA HR)
+-- ============================================================================
+
+CREATE TABLE REGIONS (
+    "REGION_ID" NUMBER CONSTRAINT "REGION_ID_NN" NOT NULL ENABLE,
+    "REGION_NAME" VARCHAR2(25),
+    CONSTRAINT "REG_ID_PK" PRIMARY KEY ("REGION_ID") USING INDEX ENABLE
+);
+
+CREATE TABLE COUNTRIES (
+    "COUNTRY_ID" CHAR(2) CONSTRAINT "COUNTRY_ID_NN" NOT NULL ENABLE,
+    "COUNTRY_NAME" VARCHAR2(40),
+    "REGION_ID" NUMBER,
+    CONSTRAINT "COUNTRY_C_ID_PK" PRIMARY KEY ("COUNTRY_ID") ENABLE
+);
+
+ALTER TABLE COUNTRIES ADD CONSTRAINT "COUNTR_REG_FK" FOREIGN KEY ("REGION_ID")
+    REFERENCES REGIONS ("REGION_ID") ENABLE;
+
+CREATE TABLE LOCATIONS (
+    "LOCATION_ID" NUMBER(4,0),
+    "STREET_ADDRESS" VARCHAR2(40),
+    "POSTAL_CODE" VARCHAR2(12),
+    "CITY" VARCHAR2(30) CONSTRAINT "LOC_CITY_NN" NOT NULL ENABLE,
+    "STATE_PROVINCE" VARCHAR2(25),
+    "COUNTRY_ID" CHAR(2),
+    CONSTRAINT "LOC_ID_PK" PRIMARY KEY ("LOCATION_ID") USING INDEX ENABLE
+);
+
+ALTER TABLE LOCATIONS ADD CONSTRAINT "LOC_C_ID_FK" FOREIGN KEY ("COUNTRY_ID")
+    REFERENCES COUNTRIES ("COUNTRY_ID") ENABLE;
+
+CREATE TABLE DEPARTMENTS (
+    "DEPARTMENT_ID" NUMBER(4,0),
+    "DEPARTMENT_NAME" VARCHAR2(30) CONSTRAINT "DEPT_NAME_NN" NOT NULL ENABLE,
+    "MANAGER_ID" NUMBER(6,0),
+    "LOCATION_ID" NUMBER(4,0),
+    CONSTRAINT "DEPT_ID_PK" PRIMARY KEY ("DEPARTMENT_ID") USING INDEX ENABLE
+);
+
+ALTER TABLE DEPARTMENTS ADD CONSTRAINT "DEPT_LOC_FK" FOREIGN KEY ("LOCATION_ID")
+    REFERENCES LOCATIONS ("LOCATION_ID") ENABLE;
+
+-- ============================================================================
+-- 5. POPULATE DATA AWAL (DML - INSERT)
+-- ============================================================================
+
+-- Data WF_WORLD_REGIONS
+INSERT INTO wf_world_regions VALUES (14,'Eastern Africa');
+INSERT INTO wf_world_regions VALUES (17,'Middle Africa');
+INSERT INTO wf_world_regions VALUES (15,'Northern Africa');
+INSERT INTO wf_world_regions VALUES (18,'Southern Africa');
+INSERT INTO wf_world_regions VALUES (11,'Western Africa');
+INSERT INTO wf_world_regions VALUES (29,'Caribbean');
+INSERT INTO wf_world_regions VALUES (13,'Central America');
+INSERT INTO wf_world_regions VALUES (5,'South America');
+INSERT INTO wf_world_regions VALUES (21,'Northern America');
+INSERT INTO wf_world_regions VALUES (143,'Central Asia');
+INSERT INTO wf_world_regions VALUES (30,'Eastern Asia');
+INSERT INTO wf_world_regions VALUES (34,'Southern Asia');
+INSERT INTO wf_world_regions VALUES (35,'South-Eastern Asia');
+INSERT INTO wf_world_regions VALUES (145,'Western Asia');
+INSERT INTO wf_world_regions VALUES (151,'Eastern Europe');
+INSERT INTO wf_world_regions VALUES (154,'Northern Europe');
+INSERT INTO wf_world_regions VALUES (39,'Southern Europe');
+INSERT INTO wf_world_regions VALUES (155,'Western Europe');
+INSERT INTO wf_world_regions VALUES (9,'Oceania');
+
+-- Data HR (Regions, Countries, Locations, Departments)
+INSERT INTO regions VALUES (1,'Europe');
+INSERT INTO regions VALUES (2,'Americas');
+INSERT INTO regions VALUES (3,'Asia');
+INSERT INTO regions VALUES (4,'Middle East and Africa');
+
+INSERT INTO countries VALUES ('CA','Canada',2);
+INSERT INTO countries VALUES ('DE','Germany',1);
+INSERT INTO countries VALUES ('UK','United Kingdom',1);
+INSERT INTO countries VALUES ('US','United States of America',2);
+
+INSERT INTO locations VALUES (1800,'460 Bloor St. W.','ON M5S 1X8','Toronto','Ontario','CA');
+INSERT INTO locations VALUES (2500,'Magdalen Centre, The Oxford Science Park','OX9 9ZB','Oxford','Oxford','UK');
+INSERT INTO locations VALUES (1400,'2014 Jabberwocky Rd','26192','Southlake','Texas','US');
+INSERT INTO locations VALUES (1500,'2011 Interiors Blvd','99236','South San Francisco','California','US');
+INSERT INTO locations VALUES (1700,'2004 Charade Rd','98199','Seattle','Washington','US');
+
+INSERT INTO departments VALUES (10,'Administration',200,1700);
+INSERT INTO departments VALUES (20,'Marketing',201,1800);
+INSERT INTO departments VALUES (50,'Shipping',124,1500);
+INSERT INTO departments VALUES (60,'IT',103,1400);
+INSERT INTO departments VALUES (80,'Sales',149,2500);
+INSERT INTO departments VALUES (90,'Executive',100,1700);
+INSERT INTO departments VALUES (110,'Accounting',205,1700);
+INSERT INTO departments VALUES (190,'Contracting',null,1700);
+
+-- CATATAN: Silakan lanjutkan menyalin blok INSERT INTO wf_currencies, wf_languages,
+-- wf_countries, dan wf_spoken_languages dari file asli SQL_Schema.sql apabila
+-- Anda menjalankan script ini secara terpisah.
+COMMIT;
